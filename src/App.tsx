@@ -70,6 +70,10 @@ const App = () => {
         [results]
     )
 
+    const handleBlurInput = () => {
+        setIsResultsVisible(false)
+        setHighlightedResult(undefined)
+    }
     const handleClickInput = () => {
         if (isResultsVisible) {
             return
@@ -85,7 +89,6 @@ const App = () => {
             )
         }
     }
-
     const handleChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         handleClickInput()
 
@@ -109,7 +112,6 @@ const App = () => {
         filterResults(item)
         setHighlightedTerm('')
     }
-
     const handleKeyDownResult = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) {
             return
@@ -157,33 +159,6 @@ const App = () => {
         setIsResultsVisible((prev) => !prev)
     }
 
-    useEffect(() => {
-        const handleClick = (e: MouseEvent) => {
-            if (!isResultsVisible) {
-                return
-            }
-            const target = e.target as Node
-            const comboboxElements = [
-                buttonRef?.current,
-                containerRef?.current,
-                inputRef?.current,
-            ] as HTMLElement[]
-            const isInCombobox = comboboxElements.some((item) =>
-                item?.contains(target)
-            )
-            if (!isInCombobox) {
-                setIsResultsVisible(false)
-                setHighlightedResult(undefined)
-            }
-        }
-
-        document.addEventListener('click', handleClick)
-
-        return () => {
-            document.removeEventListener('click', handleClick)
-        }
-    }, [isResultsVisible])
-
     /*
      *  TODO:
      *  setSelectionRange() for the input field to highlight the text that has not been entered by the user
@@ -206,6 +181,7 @@ const App = () => {
                         : undefined
                 }
                 value={highlightedTerm || searchTerm}
+                onBlur={handleBlurInput}
                 onChange={handleChangeInput}
                 onClick={handleClickInput}
                 onKeyDown={(e) => handleKeyDownResult(e)}
