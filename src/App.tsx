@@ -3,7 +3,9 @@ import { IoIosArrowDropdown } from 'react-icons/io'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 const App = () => {
+    const comboboxId = useId()
     const listboxId = useId()
+
     const buttonRef = useRef<HTMLButtonElement>(null)
     const containerRef = useRef<HTMLUListElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
@@ -178,16 +180,20 @@ const App = () => {
 
     return (
         <main>
-            <label htmlFor="combobox">Results</label>
+            <label htmlFor={comboboxId}>Results</label>
             <input
-                id="combobox"
+                id={comboboxId}
                 type="text"
                 role="combobox"
                 aria-controls={listboxId}
                 aria-expanded={isResultsVisible}
                 aria-haspopup="listbox"
                 aria-autocomplete="both"
-                aria-activedescendant={highlightedResult}
+                aria-activedescendant={
+                    highlightedResult
+                        ? `${listboxId}-${highlightedResult}`
+                        : undefined
+                }
                 value={highlightedTerm || searchTerm}
                 onChange={handleChangeInput}
                 onClick={handleClickInput}
@@ -219,7 +225,7 @@ const App = () => {
                         <li
                             key={item}
                             role="option"
-                            id={item}
+                            id={`${listboxId}-${item}`}
                             aria-selected={highlightedResult === item}
                             onClick={() => handleClickResult(item)}
                             className={`cursor-pointer ${highlightedResult === item ? 'outline-2 outline-red-500' : ''}`}
