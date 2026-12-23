@@ -10,33 +10,59 @@ const App = () => {
     const containerRef = useRef<HTMLUListElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
 
+    const createResults = (results: string[]) => {
+        const seen = new Map<string, number>()
+        return results.map((item) => {
+            const lowerCaseItem = item.toLowerCase()
+            const count = seen.get(lowerCaseItem) ?? 0
+            seen.set(lowerCaseItem, count + 1)
+
+            return {
+                id: `${encodeURIComponent(lowerCaseItem)}-${count}`,
+                label: item,
+            }
+        })
+    }
+
     const results = useMemo(
-        () => [
-            'Wittmann',
-            'Hohenthanner',
-            'Hofbräuhaus',
-            'Franziskaner',
-            'Paulaner',
-            'Augustiner',
-            'Haller Löwenbräu',
-            'Erdinger',
-            'Hacker-Pschorr',
-        ],
+        () =>
+            createResults([
+                'Wittmann',
+                'Hohenthanner',
+                'Hofbräuhaus',
+                'Franziskaner',
+                'Wittmann',
+                'Paulaner',
+                'Augustiner',
+                'Haller Löwenbräu',
+                'Erdinger',
+                'Hohenthanner',
+                'Hacker-Pschorr',
+            ]),
         []
     )
 
-    const [searchTerm, setSearchTerm] = useState<string>('')
-    const [highlightedTerm, setHighlightedTerm] = useState<string>('')
-    const [filteredResults, setFilteredResults] = useState<string[]>(results)
+    const [searchTerm, setSearchTerm] = useState<string>('') // user input
+    const [highlightedTerm, setHighlightedTerm] = useState<string>('') // input that is shown if a result is highlighted
+    const [filteredResults, setFilteredResults] = useState<
+        {
+            id: string
+            label: string
+        }[]
+    >(results) // visible results with a unique id
     const [highlightedResult, setHighlightedResult] = useState<
-        string | undefined
-    >(undefined)
+        | {
+              id: string
+              label: string
+          }
+        | undefined
+    >(undefined) // highlighted result with a unique id
     const [isResultsVisible, setIsResultsVisible] = useState(false)
 
     const filterResults = useCallback(
         (searchTerm: string) => {
             const newFilteredResults = results.filter((item) =>
-                item.toLowerCase().startsWith(searchTerm.toLowerCase())
+                item.label.toLowerCase().startsWith(searchTerm.toLowerCase())
             )
             setFilteredResults(newFilteredResults)
             return newFilteredResults
@@ -45,17 +71,18 @@ const App = () => {
     )
 
     const handleClickInput = () => {
-        if (!isResultsVisible) {
-            setIsResultsVisible(true)
-            if (searchTerm.length || highlightedTerm.length) {
-                setHighlightedResult(
-                    (filteredResults?.includes(highlightedTerm)
-                        ? filteredResults[
-                              filteredResults.indexOf(highlightedTerm)
-                          ]
-                        : filteredResults[0]) || undefined
-                )
-            }
+        if (isResultsVisible) {
+            return
+        }
+        setIsResultsVisible(true)
+        if (searchTerm.length || highlightedTerm.length) {
+            setHighlightedResult(
+                filteredResults.find(
+                    (item) => item.label === highlightedTerm
+                ) ||
+                    filteredResults[0] ||
+                    undefined
+            )
         }
     }
 
@@ -68,8 +95,8 @@ const App = () => {
 
         const newFilteredResults = filterResults(newSearchTerm)
         if (
-            !highlightedResult
-                ?.toLowerCase()
+            !highlightedResult?.label
+                .toLowerCase()
                 ?.startsWith(newSearchTerm.toLowerCase())
         ) {
             setHighlightedResult(newFilteredResults[0] || undefined)
@@ -91,20 +118,20 @@ const App = () => {
         e.preventDefault()
 
         if (e.key === 'Enter' && highlightedResult) {
-            handleClickResult(highlightedResult)
+            handleClickResult(highlightedResult.label)
         } else if (isResultsVisible) {
             if (e.key === 'ArrowDown') {
-                const currentIndex = filteredResults.indexOf(
-                    highlightedResult || ''
+                const currentIndex = filteredResults.findIndex(
+                    (item) => item.id === highlightedResult?.id
                 )
                 const nextIndex = currentIndex >= 0 ? currentIndex + 1 : 0
                 const nextResult =
                     filteredResults[nextIndex % filteredResults.length]
                 setHighlightedResult(nextResult)
-                setHighlightedTerm(nextResult)
+                setHighlightedTerm(nextResult?.label)
             } else if (e.key === 'ArrowUp') {
-                const currentIndex = filteredResults.indexOf(
-                    highlightedResult || ''
+                const currentIndex = filteredResults.findIndex(
+                    (item) => item.id === highlightedResult?.id
                 )
                 const nextIndex =
                     currentIndex > 0
@@ -113,7 +140,7 @@ const App = () => {
                 const nextResult =
                     filteredResults[nextIndex % filteredResults.length]
                 setHighlightedResult(nextResult)
-                setHighlightedTerm(nextResult)
+                setHighlightedTerm(nextResult?.label)
             }
         } else {
             setIsResultsVisible(true)
@@ -174,7 +201,6 @@ const App = () => {
 
     /*
      *  TODO:
-     *  items might be named the same, so we need to use a unique id for each item instead of the item itself
      *  setSelectionRange() for the input field to highlight the text that has not been entered by the user
      */
 
@@ -191,7 +217,7 @@ const App = () => {
                 aria-autocomplete="both"
                 aria-activedescendant={
                     highlightedResult
-                        ? `${listboxId}-${highlightedResult}`
+                        ? `${listboxId}-${highlightedResult.id}`
                         : undefined
                 }
                 value={highlightedTerm || searchTerm}
@@ -223,14 +249,14 @@ const App = () => {
                 {filteredResults?.map((item) => {
                     return (
                         <li
-                            key={item}
+                            key={item.id}
                             role="option"
-                            id={`${listboxId}-${item}`}
+                            id={`${listboxId}-${item.id}`}
                             aria-selected={highlightedResult === item}
-                            onClick={() => handleClickResult(item)}
+                            onClick={() => handleClickResult(item.label)}
                             className={`cursor-pointer ${highlightedResult === item ? 'outline-2 outline-red-500' : ''}`}
                         >
-                            {item}
+                            {item.label}
                         </li>
                     )
                 })}
