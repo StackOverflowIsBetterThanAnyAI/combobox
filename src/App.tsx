@@ -1,13 +1,11 @@
 import { IoIosArrowDropdown } from 'react-icons/io'
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 
 const App = () => {
     const comboboxId = useId()
     const listboxId = useId()
 
-    const buttonRef = useRef<HTMLButtonElement>(null)
-    const containerRef = useRef<HTMLUListElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
 
     const createResults = (results: string[]) => {
@@ -59,16 +57,13 @@ const App = () => {
     >(undefined) // highlighted result with a unique id
     const [isResultsVisible, setIsResultsVisible] = useState(false)
 
-    const filterResults = useCallback(
-        (searchTerm: string) => {
-            const newFilteredResults = results.filter((item) =>
-                item.label.toLowerCase().startsWith(searchTerm.toLowerCase())
-            )
-            setFilteredResults(newFilteredResults)
-            return newFilteredResults
-        },
-        [results]
-    )
+    const filterResults = (searchTerm: string) => {
+        const newFilteredResults = results.filter((item) =>
+            item.label.toLowerCase().startsWith(searchTerm.toLowerCase())
+        )
+        setFilteredResults(newFilteredResults)
+        return newFilteredResults
+    }
 
     const handleBlurInput = () => {
         setIsResultsVisible(false)
@@ -111,6 +106,7 @@ const App = () => {
         setIsResultsVisible(false)
         filterResults(item)
         setHighlightedTerm('')
+        setHighlightedResult(undefined)
     }
     const handleKeyDownResult = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) {
@@ -125,7 +121,7 @@ const App = () => {
             setSearchTerm('')
             filterResults('')
             setHighlightedTerm('')
-        } else if (e.key === 'Enter' && highlightedResult) {
+        } else if (e.key === 'Enter' && highlightedResult && isResultsVisible) {
             handleClickResult(highlightedResult.label)
         } else if (isResultsVisible) {
             if (e.key === 'ArrowDown') {
@@ -157,6 +153,7 @@ const App = () => {
 
     const handleClickButton = () => {
         setIsResultsVisible((prev) => !prev)
+        inputRef.current?.focus()
     }
 
     /*
@@ -191,9 +188,10 @@ const App = () => {
                 aria-label="Open results"
                 aria-controls={listboxId}
                 aria-expanded={isResultsVisible}
-                ref={buttonRef}
                 tabIndex={-1}
+                type="button"
                 onClick={handleClickButton}
+                onMouseDown={(e) => e.preventDefault()}
                 className="cursor-pointer"
             >
                 <IoIosArrowDropdown
@@ -205,7 +203,7 @@ const App = () => {
                 hidden={!isResultsVisible}
                 role="listbox"
                 aria-label="results"
-                ref={containerRef}
+                onMouseDown={(e) => e.preventDefault()}
             >
                 {filteredResults?.map((item) => {
                     return (
