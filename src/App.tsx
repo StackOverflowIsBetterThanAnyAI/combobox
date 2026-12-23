@@ -111,13 +111,19 @@ const App = () => {
     }
 
     const handleKeyDownResult = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) {
+        if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) {
             return
         }
 
         e.preventDefault()
 
-        if (e.key === 'Enter' && highlightedResult) {
+        if (e.key === 'Escape') {
+            setIsResultsVisible(false)
+            setHighlightedResult(undefined)
+            setSearchTerm('')
+            filterResults('')
+            setHighlightedTerm('')
+        } else if (e.key === 'Enter' && highlightedResult) {
             handleClickResult(highlightedResult.label)
         } else if (isResultsVisible) {
             if (e.key === 'ArrowDown') {
@@ -177,27 +183,6 @@ const App = () => {
             document.removeEventListener('click', handleClick)
         }
     }, [isResultsVisible])
-
-    useEffect(() => {
-        const handleEscape = (e: KeyboardEvent) => {
-            if (!isResultsVisible) {
-                return
-            }
-            if (e.key === 'Escape') {
-                setIsResultsVisible(false)
-                setHighlightedResult(undefined)
-                setSearchTerm('')
-                filterResults('')
-                setHighlightedTerm('')
-            }
-        }
-
-        document.addEventListener('keydown', handleEscape)
-
-        return () => {
-            document.removeEventListener('keydown', handleEscape)
-        }
-    }, [filterResults, isResultsVisible])
 
     /*
      *  TODO:
