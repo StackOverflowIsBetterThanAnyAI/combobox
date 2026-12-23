@@ -2,7 +2,11 @@ import { IoIosArrowDropdown } from 'react-icons/io'
 
 import { useId, useMemo, useRef, useState } from 'react'
 
-const App = () => {
+type ComboboxProps = {
+    isFormular?: boolean
+}
+
+const App = ({ isFormular = false }: ComboboxProps) => {
     const comboboxId = useId()
     const listboxId = useId()
 
@@ -162,7 +166,7 @@ const App = () => {
      */
 
     return (
-        <main>
+        <>
             <label htmlFor={comboboxId}>Results</label>
             <input
                 id={comboboxId}
@@ -189,13 +193,13 @@ const App = () => {
                 aria-controls={listboxId}
                 aria-expanded={isResultsVisible}
                 tabIndex={-1}
-                type="button"
+                type={isFormular ? 'submit' : 'button'}
                 onClick={handleClickButton}
                 onMouseDown={(e) => e.preventDefault()}
                 className="cursor-pointer"
             >
                 <IoIosArrowDropdown
-                    className={`${isResultsVisible ? '-rotate-180' : ''} transition-transform duration-200`}
+                    className={`${isResultsVisible ? '-rotate-180' : ''} transition-transform duration-200 w-6 h-6`}
                 />
             </button>
             <ul
@@ -220,7 +224,7 @@ const App = () => {
                     )
                 })}
             </ul>
-        </main>
+        </>
     )
 }
 
