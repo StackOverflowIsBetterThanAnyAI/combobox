@@ -1,6 +1,6 @@
 import { IoIosArrowDropdown } from 'react-icons/io'
 
-import { useId, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 type ComboboxProps = {
     isFormular?: boolean
@@ -44,21 +44,22 @@ const App = ({ isFormular = false }: ComboboxProps) => {
         []
     )
 
-    const [searchTerm, setSearchTerm] = useState<string>('') // user input
-    const [highlightedTerm, setHighlightedTerm] = useState<string>('') // input that is shown if a result is highlighted
+    const [searchTerm, setSearchTerm] = useState<string>('')
+    const [highlightedSearchTerm, setHighlightedSearchTerm] =
+        useState<string>('')
     const [filteredResults, setFilteredResults] = useState<
         {
             id: string
             label: string
         }[]
-    >(results) // visible results with a unique id
+    >(results)
     const [highlightedResult, setHighlightedResult] = useState<
         | {
               id: string
               label: string
           }
         | undefined
-    >(undefined) // highlighted result with a unique id
+    >(undefined)
     const [isResultsVisible, setIsResultsVisible] = useState(false)
 
     const filterResults = (searchTerm: string) => {
@@ -78,10 +79,10 @@ const App = ({ isFormular = false }: ComboboxProps) => {
             return
         }
         setIsResultsVisible(true)
-        if (searchTerm.length || highlightedTerm.length) {
+        if (searchTerm.length || highlightedSearchTerm.length) {
             setHighlightedResult(
                 filteredResults.find(
-                    (item) => item.label === highlightedTerm
+                    (item) => item.label === highlightedSearchTerm
                 ) ||
                     filteredResults[0] ||
                     undefined
@@ -93,7 +94,7 @@ const App = ({ isFormular = false }: ComboboxProps) => {
 
         const newSearchTerm = e.currentTarget.value
         setSearchTerm(newSearchTerm)
-        setHighlightedTerm('')
+        setHighlightedSearchTerm('')
 
         const newFilteredResults = filterResults(newSearchTerm)
         if (
@@ -109,22 +110,25 @@ const App = ({ isFormular = false }: ComboboxProps) => {
         setSearchTerm(item)
         setIsResultsVisible(false)
         filterResults(item)
-        setHighlightedTerm('')
+        setHighlightedSearchTerm('')
         setHighlightedResult(undefined)
+        inputRef.current?.setSelectionRange(item.length, item.length)
     }
     const handleKeyDownResult = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) {
             return
         }
 
-        e.preventDefault()
+        if (!(isFormular && e.key === 'Enter')) {
+            e.preventDefault()
+        }
 
         if (e.key === 'Escape') {
             setIsResultsVisible(false)
             setHighlightedResult(undefined)
             setSearchTerm('')
             filterResults('')
-            setHighlightedTerm('')
+            setHighlightedSearchTerm('')
         } else if (e.key === 'Enter' && highlightedResult && isResultsVisible) {
             handleClickResult(highlightedResult.label)
         } else if (isResultsVisible) {
@@ -136,7 +140,7 @@ const App = ({ isFormular = false }: ComboboxProps) => {
                 const nextResult =
                     filteredResults[nextIndex % filteredResults.length]
                 setHighlightedResult(nextResult)
-                setHighlightedTerm(nextResult?.label)
+                setHighlightedSearchTerm(nextResult?.label)
             } else if (e.key === 'ArrowUp') {
                 const currentIndex = filteredResults.findIndex(
                     (item) => item.id === highlightedResult?.id
@@ -148,7 +152,7 @@ const App = ({ isFormular = false }: ComboboxProps) => {
                 const nextResult =
                     filteredResults[nextIndex % filteredResults.length]
                 setHighlightedResult(nextResult)
-                setHighlightedTerm(nextResult?.label)
+                setHighlightedSearchTerm(nextResult?.label)
             }
         } else {
             setIsResultsVisible(true)
@@ -160,10 +164,14 @@ const App = ({ isFormular = false }: ComboboxProps) => {
         inputRef.current?.focus()
     }
 
-    /*
-     *  TODO:
-     *  setSelectionRange() for the input field to highlight the text that has not been entered by the user
-     */
+    useLayoutEffect(() => {
+        if (highlightedSearchTerm) {
+            inputRef.current?.setSelectionRange(
+                searchTerm.length,
+                highlightedSearchTerm.length
+            )
+        }
+    }, [highlightedSearchTerm, searchTerm])
 
     return (
         <>
@@ -181,7 +189,7 @@ const App = ({ isFormular = false }: ComboboxProps) => {
                         ? `${listboxId}-${highlightedResult.id}`
                         : undefined
                 }
-                value={highlightedTerm || searchTerm}
+                value={highlightedSearchTerm || searchTerm}
                 onBlur={handleBlurInput}
                 onChange={handleChangeInput}
                 onClick={handleClickInput}
@@ -193,7 +201,7 @@ const App = ({ isFormular = false }: ComboboxProps) => {
                 aria-controls={listboxId}
                 aria-expanded={isResultsVisible}
                 tabIndex={-1}
-                type={isFormular ? 'submit' : 'button'}
+                type="button"
                 onClick={handleClickButton}
                 onMouseDown={(e) => e.preventDefault()}
                 className="cursor-pointer"
