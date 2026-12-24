@@ -119,7 +119,12 @@ const App = ({ isFormular = false }: ComboboxProps) => {
             return
         }
 
-        if (!(isFormular && e.key === 'Enter')) {
+        if (!(
+            isFormular &&
+            e.key === 'Enter' &&
+            isResultsVisible &&
+            highlightedResult
+        )) {
             e.preventDefault()
         }
 
